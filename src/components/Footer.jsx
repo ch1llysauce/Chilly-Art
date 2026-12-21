@@ -101,7 +101,7 @@ const Footer = () => {
           <p>
             Made by <strong>chillysauce</strong>
           </p>
-          <span>Chilly.art · Render Gallery</span>
+          <span>Chilly.art · Art Gallery</span>
         </div>
       </div>
     </footer>

@@ -19,6 +19,8 @@ const Lightbox = ({ artworks, currentIndex, showCounter = true, onClose, onNavig
   const [isClosing, setIsClosing] = useState(false);
   const closeTimerRef = useRef(null);
   const isClosingRef = useRef(false);
+  const hasHistoryEntryRef = useRef(false);
+  const activeTokenRef = useRef(null);
   const artwork = currentIndex !== null ? artworks[currentIndex] : null;
   const isOpen = Boolean(artwork);
 
@@ -31,6 +33,13 @@ const Lightbox = ({ artworks, currentIndex, showCounter = true, onClose, onNavig
     if (currentIndex !== null) {
       isClosingRef.current = false;
       setIsClosing(false);
+      if (closeTimerRef.current) {
+        clearTimeout(closeTimerRef.current);
+        closeTimerRef.current = null;
+      }
+    } else {
+      hasHistoryEntryRef.current = false;
+      activeTokenRef.current = null;
       if (closeTimerRef.current) {
         clearTimeout(closeTimerRef.current);
         closeTimerRef.current = null;
@@ -51,6 +60,11 @@ const Lightbox = ({ artworks, currentIndex, showCounter = true, onClose, onNavig
     if (closeTimerRef.current) return;
     isClosingRef.current = true;
     setIsClosing(true);
+    if (hasHistoryEntryRef.current) {
+      hasHistoryEntryRef.current = false;
+      activeTokenRef.current = null;
+      window.history.back();
+    }
     closeTimerRef.current = setTimeout(() => {
       closeTimerRef.current = null;
       onClose();
@@ -58,6 +72,32 @@ const Lightbox = ({ artworks, currentIndex, showCounter = true, onClose, onNavig
   }, [onClose]);
 
   useScrollLock(isOpen);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    if (!hasHistoryEntryRef.current) {
+      const token = Date.now();
+      activeTokenRef.current = token;
+      window.history.pushState(
+        { ...(window.history.state || {}), __chillyLightbox: token },
+        '',
+        window.location.href
+      );
+      hasHistoryEntryRef.current = true;
+    }
+
+    const handlePopState = () => {
+      if (window.history.state?.__chillyLightbox !== activeTokenRef.current) {
+        hasHistoryEntryRef.current = false;
+        activeTokenRef.current = null;
+        requestClose();
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [isOpen, requestClose]);
 
   useEffect(() => {
     if (!isOpen) return undefined;

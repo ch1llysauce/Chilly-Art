@@ -79,6 +79,7 @@ const App = () => {
 
   useEffect(() => {
     const onHashChange = () => {
+      setLightboxState((prev) => (prev.index === null ? prev : { ...prev, index: null }));
       setPage(getRouteFromHash());
       window.scrollTo(0, 0);
     };
