@@ -17,6 +17,9 @@
   --brand: #0bc3f1;
   --brand-hover: #33d2fa;
   --brand-ink: #041019;
+  --cta-bg: #0369a1;
+  --cta-hover: #0284c7;
+  --cta-ink: #ffffff;
   --brand-soft: rgba(11, 195, 241, 0.14);
   --brand-soft-strong: rgba(11, 195, 241, 0.25);
   --brand-border: rgba(11, 195, 241, 0.58);
@@ -59,6 +62,8 @@
   --brand: #0284c7;
   --brand-hover: #0369a1;
   --brand-ink: #ffffff;
+  --cta-bg: #0284c7;
+  --cta-hover: #0369a1;
   --brand-soft: rgba(2, 132, 199, 0.1);
   --brand-soft-strong: rgba(2, 132, 199, 0.16);
   --brand-border: rgba(2, 132, 199, 0.45);
@@ -394,12 +399,12 @@ video {
 }
 
 .btn--primary {
-  background: var(--brand);
-  color: var(--brand-ink);
+  background: var(--cta-bg);
+  color: var(--cta-ink);
 }
 
 .btn--primary:hover {
-  background: var(--brand-hover);
+  background: var(--cta-hover);
 }
 
 .btn--ghost {
