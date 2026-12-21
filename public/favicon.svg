@@ -1,0 +1,21 @@
+<svg viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="chilly-art-grad" gradientUnits="userSpaceOnUse" x1="80" y1="256" x2="432" y2="256">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#22d3ee" />
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="#0b1020" />
+  <rect x="14" y="14" width="484" height="484" rx="100" fill="none" stroke="#1e293b" stroke-width="6" />
+
+  <g transform="translate(256 256) scale(2.85) translate(-68 -48)" stroke="url(#chilly-art-grad)" stroke-linejoin="miter">
+    <g stroke-linecap="square" stroke-width="7">
+      <path d="M 8 30 L 8 8 L 30 8" />
+      <path d="M 106 8 L 128 8 L 128 30" />
+      <path d="M 8 66 L 8 88 L 30 88" />
+      <path d="M 106 88 L 128 88 L 128 66" />
+    </g>
+    <path d="M 84 33 A 21 21 0 1 0 84 63" stroke-width="9.5" stroke-linecap="butt" />
+  </g>
+</svg>
