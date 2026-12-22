@@ -1486,6 +1486,10 @@ video {
   opacity: 0;
 }
 
+.lightbox__stage.is-zoomable {
+  touch-action: none;
+}
+
 .lightbox__stage.is-zoomed {
   overflow: hidden;
   border-radius: var(--radius-md);

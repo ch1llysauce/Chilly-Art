@@ -15,11 +15,18 @@ import useScrollLock from '../hooks/useScrollLock';
 
 const CLOSE_DURATION_MS = 200;
 const SWITCH_DURATION_MS = 130;
+const DOUBLE_TAP_MS = 300;
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
 const ZOOM_STEP = 0.5;
 
 const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
+
+const getPointerDistance = (p1, p2) => Math.hypot(p2.x - p1.x, p2.y - p1.y);
+const getPointerMidpoint = (p1, p2) => ({
+  x: (p1.x + p2.x) / 2,
+  y: (p1.y + p2.y) / 2,
+});
 
 const Lightbox = ({ artworks, currentIndex, showCounter = true, onClose, onNavigate }) => {
   const [readyId, setReadyId] = useState(null);
@@ -38,15 +45,33 @@ const Lightbox = ({ artworks, currentIndex, showCounter = true, onClose, onNavig
   const activeTokenRef = useRef(null);
   const stageRef = useRef(null);
   const imgRef = useRef(null);
+  const zoomRef = useRef(1);
+  const panRef = useRef({ x: 0, y: 0 });
+  const pointersRef = useRef(new Map());
+  const pinchRef = useRef({
+    active: false,
+    startDist: 0,
+    startZoom: 1,
+    startPanX: 0,
+    startPanY: 0,
+    startMidX: 0,
+    startMidY: 0,
+  });
   const dragRef = useRef({
     active: false,
+    pointerId: null,
     startX: 0,
     startY: 0,
     originX: 0,
     originY: 0,
     moved: false,
   });
+  const hadGestureRef = useRef(false);
+  const downOnImgRef = useRef(false);
   const suppressClickRef = useRef(false);
+  const suppressTimerRef = useRef(null);
+  const lastTouchTapRef = useRef(0);
+  const lastPointerTypeRef = useRef('mouse');
 
   const artwork = currentIndex !== null ? artworks[currentIndex] : null;
   const isOpen = Boolean(artwork);
@@ -70,20 +95,35 @@ const Lightbox = ({ artworks, currentIndex, showCounter = true, onClose, onNavig
     };
   }, []);
 
-  const applyZoom = useCallback(
-    (nextZoomRaw) => {
+  const commitZoomPan = useCallback(
+    (nextZoomRaw, nextPanX, nextPanY) => {
       const nextZoom = Math.round(clamp(nextZoomRaw, MIN_ZOOM, MAX_ZOOM) * 100) / 100;
+      const clamped = clampPan(nextPanX, nextPanY, nextZoom);
+      zoomRef.current = nextZoom;
+      panRef.current = clamped;
       setZoom(nextZoom);
-      setPan((prev) => clampPan(prev.x, prev.y, nextZoom));
+      setPan(clamped);
     },
     [clampPan]
   );
 
+  const applyZoom = useCallback(
+    (nextZoomRaw) => {
+      commitZoomPan(nextZoomRaw, panRef.current.x, panRef.current.y);
+    },
+    [commitZoomPan]
+  );
+
   const resetZoom = useCallback(() => {
+    zoomRef.current = 1;
+    panRef.current = { x: 0, y: 0 };
+    pointersRef.current.clear();
+    pinchRef.current.active = false;
+    dragRef.current.active = false;
+    hadGestureRef.current = false;
     setZoom(1);
     setPan({ x: 0, y: 0 });
     setIsDragging(false);
-    dragRef.current.active = false;
   }, []);
 
   useEffect(() => {
@@ -129,6 +169,7 @@ const Lightbox = ({ artworks, currentIndex, showCounter = true, onClose, onNavig
     () => () => {
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
       if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+      if (suppressTimerRef.current) clearTimeout(suppressTimerRef.current);
     },
     []
   );
@@ -242,54 +283,174 @@ const Lightbox = ({ artworks, currentIndex, showCounter = true, onClose, onNavig
   const handleStageWheel = (e) => {
     if (!isZoomable) return;
     const delta = e.deltaY < 0 ? 0.25 : -0.25;
-    applyZoom(zoom + delta);
+    applyZoom(zoomRef.current + delta);
   };
 
-  const handleImgPointerDown = (e) => {
-    if (!isZoomable || zoom <= 1) return;
-    if (e.button !== 0 && e.pointerType === 'mouse') return;
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragRef.current = {
-      active: true,
-      startX: e.clientX,
-      startY: e.clientY,
-      originX: pan.x,
-      originY: pan.y,
-      moved: false,
-    };
-    setIsDragging(true);
-  };
+  const handleStagePointerDown = (e) => {
+    if (!isZoomable) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
 
-  const handleImgPointerMove = (e) => {
-    if (!dragRef.current.active) return;
-    const dx = e.clientX - dragRef.current.startX;
-    const dy = e.clientY - dragRef.current.startY;
-    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
-      dragRef.current.moved = true;
+    lastPointerTypeRef.current = e.pointerType;
+
+    // On mouse, only start tracking when dragging a zoomed image
+    if (e.pointerType === 'mouse' && (zoomRef.current <= 1 || e.target !== imgRef.current)) {
+      return;
     }
-    setPan(clampPan(dragRef.current.originX + dx, dragRef.current.originY + dy, zoom));
+
+    if (e.pointerType === 'touch') {
+      // Allow backdrop tap-to-close if single touch is outside image at 1x,
+      // but still track so a second finger can start pinch anywhere on the stage.
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } else {
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+
+    if (pointersRef.current.size === 0) {
+      downOnImgRef.current = e.target === imgRef.current;
+    }
+
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointersRef.current.size === 2) {
+      const [p1, p2] = Array.from(pointersRef.current.values());
+      const startDist = Math.max(1, getPointerDistance(p1, p2));
+      const mid = getPointerMidpoint(p1, p2);
+      dragRef.current.active = false;
+      pinchRef.current = {
+        active: true,
+        startDist,
+        startZoom: zoomRef.current,
+        startPanX: panRef.current.x,
+        startPanY: panRef.current.y,
+        startMidX: mid.x,
+        startMidY: mid.y,
+      };
+      hadGestureRef.current = true;
+      setIsDragging(true);
+    } else if (pointersRef.current.size === 1 && zoomRef.current > 1) {
+      dragRef.current = {
+        active: true,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        originX: panRef.current.x,
+        originY: panRef.current.y,
+        moved: false,
+      };
+      setIsDragging(true);
+    }
   };
 
-  const handleImgPointerUp = (e) => {
-    if (!dragRef.current.active) return;
+  const handleStagePointerMove = (e) => {
+    if (!pointersRef.current.has(e.pointerId)) return;
+    if (pointersRef.current.size === 0) {
+      downOnImgRef.current = e.target === imgRef.current;
+    }
+
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointersRef.current.size === 2 && pinchRef.current.active) {
+      const [p1, p2] = Array.from(pointersRef.current.values());
+      const dist = getPointerDistance(p1, p2);
+      const mid = getPointerMidpoint(p1, p2);
+      const nextZoom = pinchRef.current.startZoom * (dist / pinchRef.current.startDist);
+      const nextPanX = pinchRef.current.startPanX + (mid.x - pinchRef.current.startMidX);
+      const nextPanY = pinchRef.current.startPanY + (mid.y - pinchRef.current.startMidY);
+      commitZoomPan(nextZoom, nextPanX, nextPanY);
+      return;
+    }
+
+    if (pointersRef.current.size === 1 && dragRef.current.active) {
+      const dx = e.clientX - dragRef.current.startX;
+      const dy = e.clientY - dragRef.current.startY;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+        dragRef.current.moved = true;
+        hadGestureRef.current = true;
+      }
+      commitZoomPan(
+        zoomRef.current,
+        dragRef.current.originX + dx,
+        dragRef.current.originY + dy
+      );
+    }
+  };
+
+  const handleStagePointerUp = (e) => {
+    if (!pointersRef.current.has(e.pointerId)) return;
+    pointersRef.current.delete(e.pointerId);
+
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
-    if (dragRef.current.moved) {
-      suppressClickRef.current = true;
-      setTimeout(() => {
-        suppressClickRef.current = false;
-      }, 40);
+
+    // Smoothly hand off from 2-finger pinch to 1-finger pan if still zoomed
+    if (pinchRef.current.active && pointersRef.current.size === 1) {
+      pinchRef.current.active = false;
+      if (zoomRef.current > 1) {
+        const [[remId, remPos]] = Array.from(pointersRef.current.entries());
+        dragRef.current = {
+          active: true,
+          pointerId: remId,
+          startX: remPos.x,
+          startY: remPos.y,
+          originX: panRef.current.x,
+          originY: panRef.current.y,
+          moved: true,
+        };
+      } else {
+        setIsDragging(false);
+      }
+      return;
     }
-    dragRef.current.active = false;
-    setIsDragging(false);
+
+    if (pointersRef.current.size === 0) {
+      const wasGesture = hadGestureRef.current || dragRef.current.moved;
+      const startedOnImg = downOnImgRef.current;
+      pinchRef.current.active = false;
+      dragRef.current.active = false;
+      hadGestureRef.current = false;
+      downOnImgRef.current = false;
+      setIsDragging(false);
+
+      const suppressNextClick = (ms = 80) => {
+        suppressClickRef.current = true;
+        if (suppressTimerRef.current) clearTimeout(suppressTimerRef.current);
+        suppressTimerRef.current = setTimeout(() => {
+          suppressTimerRef.current = null;
+          suppressClickRef.current = false;
+        }, ms);
+      };
+
+      if (wasGesture) {
+        suppressNextClick(100);
+        return;
+      }
+
+      // Double-tap on touch toggles 1x <-> 2x zoom cleanly without closing Lightbox
+      if (e.pointerType === 'touch' && startedOnImg) {
+        suppressNextClick(350);
+        const now = Date.now();
+        if (now - lastTouchTapRef.current <= DOUBLE_TAP_MS) {
+          lastTouchTapRef.current = 0;
+          if (zoomRef.current > 1) {
+            resetZoom();
+          } else {
+            applyZoom(2);
+          }
+        } else {
+          lastTouchTapRef.current = now;
+        }
+      }
+    }
   };
 
   const handleImgClick = (e) => {
     e.stopPropagation();
     if (!isZoomable || suppressClickRef.current) return;
-    if (zoom > 1) {
+    // Touch uses double-tap (handled on pointerUp) + 2-finger pinch; mouse uses single click
+    if (lastPointerTypeRef.current === 'touch') return;
+    if (zoomRef.current > 1) {
       resetZoom();
     } else {
       applyZoom(2);
@@ -408,8 +569,14 @@ const Lightbox = ({ artworks, currentIndex, showCounter = true, onClose, onNavig
 
       <div
         ref={stageRef}
-        className={`lightbox__stage ${isZoomed ? 'is-zoomed' : ''}`}
+        className={`lightbox__stage ${isZoomable ? 'is-zoomable' : ''} ${
+          isZoomed ? 'is-zoomed' : ''
+        }`.trim()}
         onWheel={handleStageWheel}
+        onPointerDown={handleStagePointerDown}
+        onPointerMove={handleStagePointerMove}
+        onPointerUp={handleStagePointerUp}
+        onPointerCancel={handleStagePointerUp}
       >
         {!mediaReady && (
           <div
@@ -452,10 +619,6 @@ const Lightbox = ({ artworks, currentIndex, showCounter = true, onClose, onNavig
               '--pan-y': `${pan.y}px`,
             }}
             onClick={handleImgClick}
-            onPointerDown={handleImgPointerDown}
-            onPointerMove={handleImgPointerMove}
-            onPointerUp={handleImgPointerUp}
-            onPointerCancel={handleImgPointerUp}
             onLoad={() => setReadyId(artwork.id)}
           />
         )}
