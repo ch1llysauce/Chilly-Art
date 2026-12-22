@@ -1,22 +1,40 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Play, Expand } from 'lucide-react';
 import { getThumbUrl } from '../data/artworks';
 import useHoverVideoPreview from '../hooks/useHoverVideoPreview';
 
 const ArtworkCard = ({ artwork, onSelect, className = '', isDuplicate = false }) => {
   const [loaded, setLoaded] = useState(false);
+  const [isPortrait, setIsPortrait] = useState(false);
   const [imgSrc, setImgSrc] = useState(() => getThumbUrl(artwork.image, 900));
+  const imgRef = useRef(null);
   const isMarquee = className.includes('marquee-card');
+  const usePortraitFrame = isMarquee && isPortrait;
 
   const { showPreview, previewPlaying, handlers, videoProps } = useHoverVideoPreview(
     artwork,
     isMarquee ? 80 : 180
   );
 
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth > 0) {
+      if (isMarquee) {
+        setIsPortrait(img.naturalHeight > img.naturalWidth);
+      }
+      setLoaded(true);
+    }
+  }, [isMarquee]);
+
   return (
     <article
-      className={`art-card ${loaded ? 'is-loaded' : 'is-loading'} ${className}`.trim()}
-      style={{ '--accent': artwork.accent }}
+      className={`art-card ${loaded ? 'is-loaded' : 'is-loading'} ${
+        usePortraitFrame ? 'art-card--portrait' : ''
+      } ${className}`.trim()}
+      style={{
+        '--accent': artwork.accent,
+        ...(artwork.focalPoint ? { '--focal-point': artwork.focalPoint } : {}),
+      }}
       {...handlers}
       onClick={() => onSelect(artwork)}
       role="button"
@@ -38,12 +56,33 @@ const ArtworkCard = ({ artwork, onSelect, className = '', isDuplicate = false })
       <div className="art-card__media">
         {!loaded && <div className="art-card__skeleton" aria-hidden="true" />}
 
+        {usePortraitFrame && (
+          <img
+            src={getThumbUrl(artwork.image, 80)}
+            alt=""
+            aria-hidden="true"
+            className="art-card__backdrop"
+            onError={(e) => {
+              if (e.currentTarget.src !== artwork.image) {
+                e.currentTarget.src = artwork.image;
+              }
+            }}
+          />
+        )}
+
         <img
+          ref={imgRef}
           src={imgSrc}
           alt={artwork.title}
+          className="art-card__img"
           loading="lazy"
           decoding="async"
-          onLoad={() => setLoaded(true)}
+          onLoad={(e) => {
+            if (isMarquee && e.currentTarget.naturalWidth > 0) {
+              setIsPortrait(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth);
+            }
+            setLoaded(true);
+          }}
           onError={() => {
             if (imgSrc !== artwork.image) {
               setImgSrc(artwork.image);

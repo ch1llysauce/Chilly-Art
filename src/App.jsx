@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import {
   Search,
   X,
@@ -12,6 +12,7 @@ import { ARTWORKS, CATEGORIES } from './data/artworks';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import ArtworkCard from './components/ArtworkCard';
+import Timeline from './components/Timeline';
 import Lightbox from './components/Lightbox';
 import Footer from './components/Footer';
 
@@ -34,7 +35,9 @@ const getInitialTheme = () => {
 
 const getRouteFromHash = () => {
   if (typeof window === 'undefined') return 'home';
-  return window.location.hash === '#/gallery' ? 'gallery' : 'home';
+  if (window.location.hash === '#/gallery') return 'gallery';
+  if (window.location.hash === '#/timeline') return 'timeline';
+  return 'home';
 };
 
 const App = () => {
@@ -50,6 +53,7 @@ const App = () => {
     showCounter: true,
   });
   const [showTopBtn, setShowTopBtn] = useState(false);
+  const themeTimerRef = useRef(null);
 
   const videoCount = useMemo(
     () => ARTWORKS.filter((item) => item.type === 'video').length,
@@ -107,7 +111,12 @@ const App = () => {
   }, []);
 
   const navigateTo = useCallback((targetPage) => {
-    const targetHash = targetPage === 'gallery' ? '#/gallery' : '#/';
+    const targetHash =
+      targetPage === 'gallery'
+        ? '#/gallery'
+        : targetPage === 'timeline'
+        ? '#/timeline'
+        : '#/';
     if (window.location.hash !== targetHash) {
       window.location.hash = targetHash;
     } else {
@@ -116,9 +125,35 @@ const App = () => {
     setPage(targetPage);
   }, []);
 
+  useEffect(
+    () => () => {
+      if (themeTimerRef.current) {
+        clearTimeout(themeTimerRef.current);
+      }
+    },
+    []
+  );
+
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  }, []);
+    const nextTheme = theme === 'dark' ? 'light' : 'dark';
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion || typeof document === 'undefined') {
+      setTheme(nextTheme);
+      return;
+    }
+
+    const root = document.documentElement;
+    root.classList.add('is-theme-switching');
+    if (themeTimerRef.current) clearTimeout(themeTimerRef.current);
+    setTheme(nextTheme);
+    themeTimerRef.current = setTimeout(() => {
+      themeTimerRef.current = null;
+      root.classList.remove('is-theme-switching');
+    }, 260);
+  }, [theme]);
 
   const openFromHomeReel = useCallback(
     (index) => {
@@ -146,6 +181,13 @@ const App = () => {
     const idx = ARTWORKS.findIndex((a) => a.id === artwork.id);
     if (idx !== -1) {
       setLightboxState({ list: ARTWORKS, index: idx, showCounter: false });
+    }
+  }, []);
+
+  const openFromTimeline = useCallback((list, artwork) => {
+    const idx = list.findIndex((a) => a.id === artwork.id);
+    if (idx !== -1) {
+      setLightboxState({ list, index: idx, showCounter: true });
     }
   }, []);
 
@@ -225,6 +267,8 @@ const App = () => {
               </div>
             </section>
           </>
+        ) : page === 'timeline' ? (
+          <Timeline artworks={ARTWORKS} onOpenArtwork={openFromTimeline} />
         ) : (
           <section className="gallery-section gallery-section--page" id="gallery">
             <div className="container">

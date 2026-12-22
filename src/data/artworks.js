@@ -1,6 +1,14 @@
+import rawArtworks from './artworks.json' with { type: 'json' };
+
 const CLOUD_NAME = 'duulzegye';
 const IMG_BASE = `https://res.cloudinary.com/${CLOUD_NAME}/image/upload`;
 const VID_BASE = `https://res.cloudinary.com/${CLOUD_NAME}/video/upload`;
+
+const resolveAssetUrl = (pathOrUrl, base) => {
+  if (!pathOrUrl) return undefined;
+  if (/^https?:\/\//i.test(pathOrUrl)) return pathOrUrl;
+  return `${base}/${pathOrUrl.replace(/^\/+/, '')}`;
+};
 
 export const getThumbUrl = (url, width = 1000) => {
   if (!url || !url.includes('/image/upload/')) return url;
@@ -24,270 +32,231 @@ export const CATEGORIES = [
   { id: 'miscellaneous', label: 'Miscellaneous' },
 ];
 
-export const ARTWORKS = [
-  // ── Interior Designs ──────────────────────────────────────────
-  {
-    id: 'interior-1',
-    title: 'Day One: Blue Room',
-    subtitle: 'First-Ever 3D Render',
-    category: 'interior',
-    type: 'image',
-    image: `${IMG_BASE}/blenderrender_hvc5ca.png`,
-    accent: '7, 117, 243',
-    tools: ['Blender'],
-  },
-  {
-    id: 'interior-2',
-    title: 'Teal Living Room',
-    subtitle: 'Architectural Lighting Study',
-    category: 'interior',
-    type: 'image',
-    image: `${IMG_BASE}/v1746366881/interior2_whmv57.jpg`,
-    accent: '23, 170, 133',
-    tools: ['Blender', 'After Effects'],
-  },
-  {
-    id: 'interior-3',
-    title: 'Warm Bedroom Suite',
-    subtitle: 'Recessed & Slat Accent Lighting',
-    category: 'interior',
-    type: 'image',
-    image: `${IMG_BASE}/v1746366901/interior2_mowft5.jpg`,
-    accent: '245, 245, 220',
-    tools: ['Blender', 'After Effects'],
-  },
-  {
-    id: 'interior-4',
-    title: 'Modern Restroom Concept',
-    subtitle: 'Ceramic & Reflection Study',
-    category: 'interior',
-    type: 'image',
-    image: `${IMG_BASE}/v1746367006/official_render_dujuh4.png`,
-    accent: '48, 140, 245',
-    tools: ['Blender', 'After Effects'],
-  },
-  {
-    id: 'interior-5',
-    title: 'Violet Gaming Bedroom',
-    subtitle: 'LED Cove Light & Aurora Window',
-    category: 'interior',
-    type: 'image',
-    image: `${IMG_BASE}/v1746367071/official_render_htfx64.png`,
-    accent: '62, 86, 223',
-    tools: ['Blender', 'After Effects'],
-  },
-  {
-    id: 'interior-6',
-    title: 'Neon Car Showroom',
-    subtitle: 'Three-Car Turntable Showcase',
-    category: 'interior',
-    type: 'video',
-    image: `${IMG_BASE}/v1746367279/comparison_knqpjt.png`,
-    video: `${VID_BASE}/v1746367288/video_md4wjx.mp4`,
-    accent: '109, 34, 230',
-    tools: ['Blender', 'Premiere Pro', 'After Effects'],
-  },
+export const ARTWORKS = rawArtworks.map((item) => ({
+  ...item,
+  image: resolveAssetUrl(item.image, IMG_BASE),
+  ...(item.video ? { video: resolveAssetUrl(item.video, VID_BASE) } : {}),
+}));
 
-  // ── Environmental Art ─────────────────────────────────────────
-  {
-    id: 'environment-1',
-    title: 'Glacial Peaks',
-    subtitle: 'Iceberg & Mountain Flyover',
-    category: 'environment',
-    type: 'video',
-    image: `${IMG_BASE}/v1746368622/0270-min_eibngs.png`,
-    video: `${VID_BASE}/v1746366905/final_iceberg_w_mountain_1080_60_fplzyd.mp4`,
-    accent: '107, 208, 255',
-    tools: ['Blender', 'After Effects'],
-  },
-  {
-    id: 'environment-2',
-    title: 'Aurora Over the Cabin',
-    subtitle: 'A-Frame Cabin & Frozen Lake',
-    category: 'environment',
-    type: 'image',
-    image: `${IMG_BASE}/v1746366985/final_aurora_ewkfg4.png`,
-    accent: '47, 235, 10',
-    tools: ['Blender'],
-  },
-  {
-    id: 'environment-3',
-    title: 'Runic Portal',
-    subtitle: 'Fantasy Monolith & Volumetric Fog',
-    category: 'environment',
-    type: 'image',
-    image: `${IMG_BASE}/v1746367016/official_portal_render_nuvvdy.png`,
-    accent: '130, 44, 243',
-    tools: ['Blender', 'After Effects'],
-  },
-  {
-    id: 'environment-4',
-    title: 'Mist in the Forest',
-    subtitle: 'Animated Woodland Scene',
-    category: 'environment',
-    type: 'video',
-    image: `${IMG_BASE}/v1746367057/0420_phy3y1.png`,
-    video: `${VID_BASE}/v1746367066/official_forest_render_btxv9l.mp4`,
-    accent: '85, 250, 209',
-    tools: ['Blender', 'After Effects'],
-  },
-  {
-    id: 'environment-5',
-    title: 'Stormy Sea Beacon',
-    subtitle: 'Dark Ocean Waves & Lighthouse',
-    category: 'environment',
-    type: 'video',
-    image: `${IMG_BASE}/v1746367095/0807_jtsuct.png`,
-    video: `${VID_BASE}/v1746367167/official_render_xfsjap.mp4`,
-    accent: '18, 125, 185',
-    tools: ['Blender', 'Premiere Pro'],
-  },
-  {
-    id: 'environment-6',
-    title: 'Golden Paradise',
-    subtitle: 'Sunlit Landscape Concept',
-    category: 'environment',
-    type: 'image',
-    image: `${IMG_BASE}/v1797868224/landscape_rfrvz5.png`,
-    accent: '219, 217, 60',
-    tools: ['Blender'],
-  },
-  {
-    id: 'environment-7',
-    title: 'Blue Horizon & Moon',
-    subtitle: 'Glass Sea Reflections & Flyby',
-    category: 'environment',
-    type: 'video',
-    image: `${IMG_BASE}/v1746367219/untitled_kwgzpg.png`,
-    video: `${VID_BASE}/v1746367223/iceberg_official_render_imfomi.mp4`,
-    accent: '48, 172, 255',
-    tools: ['Blender', 'Premiere Pro'],
-  },
+// ── Timeline Date Parsing & Sorting ──────────────────────────
+const MONTH_INDEX = {
+  jan: 0,
+  january: 0,
+  feb: 1,
+  february: 1,
+  mar: 2,
+  march: 2,
+  apr: 3,
+  april: 3,
+  may: 4,
+  jun: 5,
+  june: 5,
+  jul: 6,
+  july: 6,
+  aug: 7,
+  august: 7,
+  sep: 8,
+  sept: 8,
+  september: 8,
+  oct: 9,
+  october: 9,
+  nov: 10,
+  november: 10,
+  dec: 11,
+  december: 11,
+};
 
-  // ── Donuts! ───────────────────────────────────────────────────
-  {
-    id: 'donut-1',
-    title: 'Classic Blender Donut',
-    subtitle: '60 FPS Turntable Render',
-    category: 'donuts',
-    type: 'video',
-    image: `${IMG_BASE}/v1746366367/donut_mbbrvi.png`,
-    video: `${VID_BASE}/v1746366733/0001_60_fps_jvjyj3.mp4`,
-    accent: '19, 106, 141',
-    tools: ['Blender'],
-  },
-  {
-    id: 'donut-2',
-    title: 'Donut 2023 Edition',
-    subtitle: 'Procedural Icing & Sprinkles',
-    category: 'donuts',
-    type: 'video',
-    image: `${IMG_BASE}/v1746367227/0160_nq1io8.png`,
-    video: `${VID_BASE}/v1746367271/donut_2023_g5kaq9.mp4`,
-    accent: '168, 104, 62',
-    tools: ['Blender'],
-  },
-  {
-    id: 'donut-3',
-    title: 'Mint Glaze Donut',
-    subtitle: 'Floating Sprinkle Loop (2022)',
-    category: 'donuts',
-    type: 'video',
-    image: `${IMG_BASE}/v1746367009/finaldonut_hrqxst.png`,
-    video: `${VID_BASE}/v1746367012/final_render_xiaaxj.mp4`,
-    accent: '9, 238, 226',
-    tools: ['Blender'],
-  },
-
-  // ── Space & Sci-Fi ────────────────────────────────────────────
-  {
-    id: 'space-1',
-    title: 'Distant Exoplanet',
-    subtitle: 'Atmospheric Planetary Render',
-    category: 'space',
-    type: 'image',
-    image: `${IMG_BASE}/v1746366973/1_00000_styfg5.png`,
-    accent: '235, 189, 38',
-    tools: ['Blender'],
-  },
-  {
-    id: 'space-2',
-    title: 'Planet Earth',
-    subtitle: 'Orbital Cloud & Atmosphere Pass',
-    category: 'space',
-    type: 'video',
-    image: `${IMG_BASE}/v1746366990/1800_ltmm35.png`,
-    video: `${VID_BASE}/v1746367000/planet_earth_orig_hhip6c.mp4`,
-    accent: '2, 113, 240',
-    tools: ['Blender', 'After Effects'],
-  },
-  {
-    id: 'space-3',
-    title: 'Event Horizon',
-    subtitle: 'Gravitational Lensing Black Hole',
-    category: 'space',
-    type: 'video',
-    image: `${IMG_BASE}/v1746367184/0051_wig8tz.png`,
-    video: `${VID_BASE}/v1746367187/black_hole_sarejs.mp4`,
-    accent: '0, 110, 255',
-    tools: ['Blender', 'After Effects'],
-  },
-  {
-    id: 'space-4',
-    title: 'Sci-Fi Warp Tunnel',
-    subtitle: 'Looping Corridor Animation',
-    category: 'space',
-    type: 'video',
-    image: `${IMG_BASE}/v1746367190/1250_fpycj7.png`,
-    video: `${VID_BASE}/v1746367195/sci-fi_tube_ehfwbl.mp4`,
-    accent: '255, 160, 160',
-    tools: ['Blender', 'After Effects'],
-  },
-  {
-    id: 'space-5',
-    title: 'Crescent Saturn',
-    subtitle: 'Ringed Planet & Distant Star',
-    category: 'space',
-    type: 'image',
-    image: `${IMG_BASE}/v1797865812/officialdarker_kbihpi.png`,
-    accent: '186, 152, 96',
-    tools: ['Blender', 'After Effects'],
-  },
-
-  // ── Miscellaneous ─────────────────────────────────────────────
-  {
-    id: 'misc-1',
-    title: 'Magenta Energy Shrine',
-    subtitle: 'Wireframe Pillars & Reflective Pool',
-    category: 'miscellaneous',
-    type: 'image',
-    image: `${IMG_BASE}/v1746367081/official_render_inzydp.png`,
-    accent: '153, 2, 240',
-    tools: ['Blender'],
-  },
-  {
-    id: 'misc-2',
-    title: 'Kinetic Projectile',
-    subtitle: 'High-Speed Motion & FX Render',
-    category: 'miscellaneous',
-    type: 'video',
-    image: `${IMG_BASE}/v1746367276/0001_nmfeph.png`,
-    video: `${VID_BASE}/v1746367254/OFFICIAL_RENDER_revgcz.mp4`,
-    accent: '132, 160, 38',
-    tools: ['Blender', 'After Effects', 'Premiere Pro'],
-  },
-  {
-    id: 'misc-3',
-    title: 'Minimalist Phone Concept',
-    subtitle: 'Corner Studio & Lockscreen UI',
-    category: 'miscellaneous',
-    type: 'image',
-    image: `${IMG_BASE}/v1746367320/lockscreen_spn5ti.png`,
-    accent: '172, 172, 172',
-    tools: ['Blender'],
-  },
-  
+const SHORT_MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
+
+const FULL_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+export const formatFullDate = (artwork) => {
+  if (!artwork) return null;
+  const rawDate = typeof artwork.date === 'string' ? artwork.date.trim() : '';
+  const rawLabel = typeof artwork.dateLabel === 'string' ? artwork.dateLabel.trim() : '';
+
+  if (rawDate) {
+    const isoFull = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(rawDate);
+    if (isoFull) {
+      const y = Number(isoFull[1]);
+      const m = Math.max(0, Math.min(11, Number(isoFull[2]) - 1));
+      const d = Math.max(1, Math.min(31, Number(isoFull[3])));
+      return `${FULL_MONTHS[m]} ${d}, ${y}`;
+    }
+    const isoMonth = /^(\d{4})-(\d{1,2})$/.exec(rawDate);
+    if (isoMonth) {
+      const y = Number(isoMonth[1]);
+      const m = Math.max(0, Math.min(11, Number(isoMonth[2]) - 1));
+      return `${FULL_MONTHS[m]} ${y}`;
+    }
+    return rawDate;
+  }
+
+  if (rawLabel) return rawLabel;
+  if (typeof artwork.year === 'number') return String(artwork.year);
+  return null;
+};
+
+export const parseTimelineMeta = (artwork) => {
+  const normalizedDate =
+    typeof artwork.date === 'string' ? artwork.date.trim() : artwork.date;
+  const normalizedLabel =
+    typeof artwork.dateLabel === 'string' ? artwork.dateLabel.trim() : artwork.dateLabel;
+  const rawInput = normalizedDate || normalizedLabel || null;
+  let year = typeof artwork.year === 'number' ? artwork.year : null;
+  let timestamp = null;
+  let displayDate = normalizedLabel || null;
+
+  if (rawInput != null) {
+    const str = String(rawInput).trim();
+
+    const isoFull = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(str);
+    const isoMonth = /^(\d{4})-(\d{1,2})$/.exec(str);
+    const yearOnly = /^(\d{4})$/.exec(str);
+
+    if (isoFull) {
+      const y = Number(isoFull[1]);
+      const m = Math.max(0, Math.min(11, Number(isoFull[2]) - 1));
+      const d = Math.max(1, Math.min(31, Number(isoFull[3])));
+      year = year ?? y;
+      timestamp = Date.UTC(y, m, d);
+      if (!displayDate) displayDate = `${SHORT_MONTHS[m]} ${d}, ${y}`;
+    } else if (isoMonth) {
+      const y = Number(isoMonth[1]);
+      const m = Math.max(0, Math.min(11, Number(isoMonth[2]) - 1));
+      year = year ?? y;
+      timestamp = Date.UTC(y, m, 1);
+      if (!displayDate) displayDate = `${SHORT_MONTHS[m]} ${y}`;
+    } else if (yearOnly) {
+      const y = Number(yearOnly[1]);
+      year = year ?? y;
+      timestamp = Date.UTC(y, 0, 1);
+    } else {
+      const yearMatch = /\b(\d{4})\b/.exec(str);
+      if (yearMatch) {
+        const y = Number(yearMatch[1]);
+        year = year ?? y;
+
+        const lower = str.toLowerCase();
+        const monthToken = Object.keys(MONTH_INDEX).find((name) =>
+          new RegExp(`\\b${name}\\b`).test(lower)
+        );
+
+        let m = 0;
+        let d = 1;
+
+        if (monthToken) {
+          m = MONTH_INDEX[monthToken];
+          const withoutYear = str.replace(yearMatch[0], '');
+          const dayMatch = /\b([1-2]?\d|3[01])\b/.exec(withoutYear);
+          if (dayMatch) d = Number(dayMatch[1]);
+        } else if (/\bearly\b/.test(lower)) {
+          m = 1;
+        } else if (/\bmid\b/.test(lower)) {
+          m = 5;
+        } else if (/\blate\b/.test(lower)) {
+          m = 10;
+        }
+
+        timestamp = Date.UTC(y, m, d);
+        if (!displayDate) displayDate = str;
+      } else {
+        const parsed = Date.parse(str);
+        if (!Number.isNaN(parsed)) {
+          timestamp = parsed;
+          year = year ?? new Date(parsed).getUTCFullYear();
+          if (!displayDate) displayDate = str;
+        }
+      }
+    }
+  }
+
+  if (timestamp == null && year != null) {
+    timestamp = Date.UTC(year, 0, 1);
+  }
+
+  return {
+    year,
+    timestamp: timestamp ?? Number.MAX_SAFE_INTEGER,
+    displayDate,
+  };
+};
+
+export const getChronologicalArtworks = (artworks, order = 'oldest') => {
+  const withMeta = artworks.map((item, idx) => {
+    const meta = parseTimelineMeta(item);
+    return {
+      item,
+      originalIndex: idx,
+      timestamp: meta.timestamp,
+      tieOrder:
+        typeof item.timelineOrder === 'number' ? item.timelineOrder : Number.MAX_SAFE_INTEGER,
+      year: meta.year,
+      displayDate: meta.displayDate,
+    };
+  });
+
+  withMeta.sort(
+    (a, b) =>
+      a.timestamp - b.timestamp ||
+      a.tieOrder - b.tieOrder ||
+      a.originalIndex - b.originalIndex
+  );
+
+  const chronological = withMeta.map((entry, idx) => ({
+    ...entry.item,
+    timelineSeq: idx + 1,
+    timelineYear: entry.year,
+    timelineDate: entry.displayDate,
+  }));
+
+  return order === 'newest' ? [...chronological].reverse() : chronological;
+};
+
+export const groupArtworksByYear = (orderedList) => {
+  const hasYears = orderedList.some((item) => item.timelineYear != null);
+  if (!hasYears) {
+    return [{ year: null, items: orderedList }];
+  }
+
+  const groups = [];
+  for (const item of orderedList) {
+    const label = item.timelineYear != null ? String(item.timelineYear) : 'Other';
+    const lastGroup = groups[groups.length - 1];
+    if (lastGroup && lastGroup.year === label) {
+      lastGroup.items.push(item);
+    } else {
+      groups.push({ year: label, items: [item] });
+    }
+  }
+  return groups;
+};
 
 export const SOFTWARE_TOOLS = [
   {

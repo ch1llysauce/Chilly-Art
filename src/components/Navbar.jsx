@@ -70,6 +70,7 @@ const Navbar = ({ page, theme, onToggleTheme, onNavigate, onResetHome }) => {
 
   const isHomeActive = page === 'home' && !toolsActive;
   const isGalleryActive = page === 'gallery' && !toolsActive;
+  const isTimelineActive = page === 'timeline' && !toolsActive;
 
   return (
     <>
@@ -103,6 +104,13 @@ const Navbar = ({ page, theme, onToggleTheme, onNavigate, onResetHome }) => {
                 onClick={(e) => handleNav(e, 'gallery')}
               >
                 Gallery
+              </button>
+              <button
+                type="button"
+                className={isTimelineActive ? 'is-active' : ''}
+                onClick={(e) => handleNav(e, 'timeline')}
+              >
+                Timeline
               </button>
               <button
                 type="button"
@@ -154,6 +162,13 @@ const Navbar = ({ page, theme, onToggleTheme, onNavigate, onResetHome }) => {
                 onClick={(e) => handleNav(e, 'gallery')}
               >
                 Gallery
+              </button>
+              <button
+                type="button"
+                className={isTimelineActive ? 'is-active' : ''}
+                onClick={(e) => handleNav(e, 'timeline')}
+              >
+                Timeline
               </button>
               <button
                 type="button"
