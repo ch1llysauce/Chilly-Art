@@ -33,15 +33,27 @@ const getInitialTheme = () => {
   return 'dark';
 };
 
-const getRouteFromHash = () => {
+const getRouteFromLocation = () => {
   if (typeof window === 'undefined') return 'home';
-  if (window.location.hash === '#/gallery') return 'gallery';
-  if (window.location.hash === '#/timeline') return 'timeline';
+  const hash = window.location.hash;
+  if (hash === '#/gallery') return 'gallery';
+  if (hash === '#/timeline') return 'timeline';
+
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (path === '/gallery') return 'gallery';
+  if (path === '/timeline') return 'timeline';
   return 'home';
 };
 
+const getPathForPage = (targetPage) => {
+  if (targetPage === 'gallery') return '/gallery';
+  if (targetPage === 'timeline') return '/timeline';
+  return '/';
+};
+
 const App = () => {
-  const [page, setPage] = useState(getRouteFromHash);
+  const [page, setPage] = useState(getRouteFromLocation);
+  const pageRef = useRef(page);
   const [theme, setTheme] = useState(getInitialTheme);
   const [activeCategory, setActiveCategory] = useState('all');
   const [mediaFilter, setMediaFilter] = useState('all'); // 'all' | 'video' | 'image'
@@ -82,13 +94,29 @@ const App = () => {
   }, [activeCategory, mediaFilter, searchQuery]);
 
   useEffect(() => {
-    const onHashChange = () => {
+    pageRef.current = page;
+  }, [page]);
+
+  // Clean up any legacy #/, #/gallery, #/timeline URLs to clean paths on load
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash === '#/' || hash === '#/gallery' || hash === '#/timeline') {
+      const cleanPath = getPathForPage(getRouteFromLocation());
+      window.history.replaceState(window.history.state, '', cleanPath);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const nextPage = getRouteFromLocation();
+      if (nextPage === pageRef.current) return;
+      pageRef.current = nextPage;
       setLightboxState((prev) => (prev.index === null ? prev : { ...prev, index: null }));
-      setPage(getRouteFromHash());
+      setPage(nextPage);
       window.scrollTo(0, 0);
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   useEffect(() => {
@@ -111,17 +139,15 @@ const App = () => {
   }, []);
 
   const navigateTo = useCallback((targetPage) => {
-    const targetHash =
-      targetPage === 'gallery'
-        ? '#/gallery'
-        : targetPage === 'timeline'
-        ? '#/timeline'
-        : '#/';
-    if (window.location.hash !== targetHash) {
-      window.location.hash = targetHash;
+    const targetPath = getPathForPage(targetPage);
+    const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (currentPath !== targetPath || window.location.hash) {
+      window.history.pushState(null, '', targetPath);
+      window.scrollTo(0, 0);
     } else {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+    pageRef.current = targetPage;
     setPage(targetPage);
   }, []);
 
