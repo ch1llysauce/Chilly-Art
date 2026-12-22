@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ArrowRight, Play, Maximize2 } from 'lucide-react';
+import { ArrowRight, Clock, Play, Maximize2 } from 'lucide-react';
 import { getThumbUrl } from '../data/artworks';
 import useHoverVideoPreview from '../hooks/useHoverVideoPreview';
 
@@ -63,7 +63,14 @@ const createInitialState = (artworks) => {
   };
 };
 
-const Hero = ({ artworks, totalCount, videoCount, onOpenArtwork, onBrowseGallery }) => {
+const Hero = ({
+  artworks,
+  totalCount,
+  videoCount,
+  onOpenArtwork,
+  onBrowseGallery,
+  onOpenTimeline,
+}) => {
   const [spotlight, setSpotlight] = useState(() => createInitialState(artworks));
   const [loadedKey, setLoadedKey] = useState(-1);
   const [loadedGlowKey, setLoadedGlowKey] = useState(-1);
@@ -180,6 +187,10 @@ const Hero = ({ artworks, totalCount, videoCount, onOpenArtwork, onBrowseGallery
             <button type="button" className="btn btn--primary" onClick={onBrowseGallery}>
               Browse All Renders
               <ArrowRight size={16} />
+            </button>
+            <button type="button" className="btn btn--ghost" onClick={onOpenTimeline}>
+              <Clock size={15} />
+              View Timeline
             </button>
           </div>
 

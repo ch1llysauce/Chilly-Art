@@ -254,6 +254,7 @@ const App = () => {
               videoCount={videoCount}
               onOpenArtwork={openFromSpotlight}
               onBrowseGallery={() => navigateTo('gallery')}
+              onOpenTimeline={() => navigateTo('timeline')}
             />
 
             <section className="home-preview">
