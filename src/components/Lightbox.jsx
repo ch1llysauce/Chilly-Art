@@ -144,6 +144,26 @@ const Lightbox = ({ artworks, currentIndex, showCounter = true, onClose, onNavig
     }
   }, [isZoomed, isStageClipped]);
 
+  // Re-clamp pan bounds after zoom toggles (meta collapse/expand) or viewport/orientation resizes
+  useEffect(() => {
+    if (!isZoomed) return undefined;
+    const reclamp = () => {
+      const clamped = clampPan(panRef.current.x, panRef.current.y, zoomRef.current);
+      if (clamped.x !== panRef.current.x || clamped.y !== panRef.current.y) {
+        panRef.current = clamped;
+        setPan(clamped);
+      }
+    };
+    const raf = requestAnimationFrame(reclamp);
+    const settleTimer = setTimeout(reclamp, 250);
+    window.addEventListener('resize', reclamp);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(settleTimer);
+      window.removeEventListener('resize', reclamp);
+    };
+  }, [isZoomed, clampPan]);
+
   useEffect(() => {
     if (clipTimerRef.current) {
       clearTimeout(clipTimerRef.current);
