@@ -36,9 +36,11 @@ const Lightbox = ({ artworks, currentIndex, showCounter = true, onClose, onNavig
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
+  const [isStageClipped, setIsStageClipped] = useState(false);
 
   const closeTimerRef = useRef(null);
   const switchTimerRef = useRef(null);
+  const clipTimerRef = useRef(null);
   const pendingDeltaRef = useRef(0);
   const isClosingRef = useRef(false);
   const hasHistoryEntryRef = useRef(false);
@@ -126,7 +128,28 @@ const Lightbox = ({ artworks, currentIndex, showCounter = true, onClose, onNavig
     setIsDragging(false);
   }, []);
 
+  // Keep stage overflow clipped until the 220ms zoom-out animation finishes
   useEffect(() => {
+    if (clipTimerRef.current) {
+      clearTimeout(clipTimerRef.current);
+      clipTimerRef.current = null;
+    }
+    if (isZoomed) {
+      setIsStageClipped(true);
+    } else if (isStageClipped) {
+      clipTimerRef.current = setTimeout(() => {
+        clipTimerRef.current = null;
+        setIsStageClipped(false);
+      }, 240);
+    }
+  }, [isZoomed, isStageClipped]);
+
+  useEffect(() => {
+    if (clipTimerRef.current) {
+      clearTimeout(clipTimerRef.current);
+      clipTimerRef.current = null;
+    }
+    setIsStageClipped(false);
     resetZoom();
     if (!artwork) return;
     if (
@@ -169,6 +192,7 @@ const Lightbox = ({ artworks, currentIndex, showCounter = true, onClose, onNavig
     () => () => {
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
       if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+      if (clipTimerRef.current) clearTimeout(clipTimerRef.current);
       if (suppressTimerRef.current) clearTimeout(suppressTimerRef.current);
     },
     []
@@ -427,19 +451,25 @@ const Lightbox = ({ artworks, currentIndex, showCounter = true, onClose, onNavig
         return;
       }
 
-      // Double-tap on touch toggles 1x <-> 2x zoom cleanly without closing Lightbox
-      if (e.pointerType === 'touch' && startedOnImg) {
+      // Clean tap/click on the image: prevent synthetic stage click from closing Lightbox
+      if (startedOnImg) {
         suppressNextClick(350);
-        const now = Date.now();
-        if (now - lastTouchTapRef.current <= DOUBLE_TAP_MS) {
-          lastTouchTapRef.current = 0;
-          if (zoomRef.current > 1) {
-            resetZoom();
+        if (e.pointerType === 'touch') {
+          const now = Date.now();
+          if (now - lastTouchTapRef.current <= DOUBLE_TAP_MS) {
+            lastTouchTapRef.current = 0;
+            if (zoomRef.current > 1) {
+              resetZoom();
+            } else {
+              applyZoom(2);
+            }
           } else {
-            applyZoom(2);
+            lastTouchTapRef.current = now;
           }
+        } else if (zoomRef.current > 1) {
+          resetZoom();
         } else {
-          lastTouchTapRef.current = now;
+          applyZoom(2);
         }
       }
     }
@@ -570,7 +600,7 @@ const Lightbox = ({ artworks, currentIndex, showCounter = true, onClose, onNavig
       <div
         ref={stageRef}
         className={`lightbox__stage ${isZoomable ? 'is-zoomable' : ''} ${
-          isZoomed ? 'is-zoomed' : ''
+          isStageClipped ? 'is-clipped' : ''
         }`.trim()}
         onWheel={handleStageWheel}
         onPointerDown={handleStagePointerDown}

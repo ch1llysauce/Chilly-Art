@@ -1475,9 +1475,10 @@ video {
   justify-content: center;
   width: 100%;
   max-width: 1280px;
-  margin-inline: auto;
+  margin: 0.65rem auto;
   min-height: 0;
-  padding: 0.75rem 4rem;
+  padding: 0;
+  border-radius: var(--radius-md);
   transition: opacity 0.13s ease;
 }
 
@@ -1490,15 +1491,12 @@ video {
   touch-action: none;
 }
 
-.lightbox__stage.is-zoomed {
+.lightbox__stage.is-clipped {
   overflow: hidden;
-  border-radius: var(--radius-md);
-  margin-block: 0.65rem;
-  padding: 0;
 }
 
 .lightbox__media {
-  max-width: min(1140px, 100%);
+  max-width: min(1140px, calc(100% - 8rem));
   max-height: calc(100vh - 15rem);
   width: auto;
   height: auto;
@@ -2537,10 +2535,12 @@ video {
   }
 
   .lightbox__stage {
-    padding: 0.75rem 0;
+    margin: 0.5rem auto;
+    padding: 0;
   }
 
   .lightbox__media {
+    max-width: 100%;
     max-height: calc(100dvh - 19.5rem);
   }
 
